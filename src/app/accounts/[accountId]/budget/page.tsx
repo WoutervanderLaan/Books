@@ -1,7 +1,9 @@
+import { CalendarRange } from "lucide-react";
 import {
   Card,
   CardHeader,
   EmptyState,
+  LinkButton,
   StatTile,
   Table,
   td,
@@ -19,6 +21,7 @@ import {
   monthRange,
   type BudgetComparison,
 } from "@/lib/analytics";
+import { planBaseYear } from "@/lib/budget/monthly";
 import { addMonths, currentMonth, formatMonth, monthsBetween } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { getDb, requireAccount } from "@/lib/server";
@@ -61,9 +64,13 @@ export default async function BudgetPage({ params }: PageProps<"/accounts/[accou
   const fixed = monthly((l) => !isIncome(l) && l.type === "fixed");
   const variable = monthly((l) => !isIncome(l) && l.type === "variable");
 
+  // Lines that start later or have ended get their own table, so totals only cover today's plan.
+  const upcoming = lines.filter((l) => !!l.startMonth && l.startMonth > now);
+  const ended = lines.filter((l) => !active.includes(l) && !upcoming.includes(l));
+
   // Group lines by category group for display
   const groups = new Map<string, typeof lines>();
-  for (const line of lines) {
+  for (const line of active) {
     const group =
       line.categoryId != null
         ? (cats.get(line.categoryId)?.groupName ?? "Unassigned")
@@ -104,13 +111,19 @@ export default async function BudgetPage({ params }: PageProps<"/accounts/[accou
               : "Monthly equivalents of your fixed costs and estimates."
           }
           action={
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              {range ? (
+                <LinkButton size="sm" href={`/accounts/${account.id}/budget/plan`}>
+                  <CalendarRange className="size-3.5" aria-hidden /> Plan{" "}
+                  {planBaseYear(`${range.last}-01`) + 1}
+                </LinkButton>
+              ) : null}
               <SpreadsheetImport accountId={account.id} categories={categories} />
               <BudgetLineForm accountId={account.id} categories={categories} />
             </div>
           }
         />
-        {lines.length ? (
+        {active.length ? (
           <Table>
             <thead>
               <tr>
@@ -150,6 +163,23 @@ export default async function BudgetPage({ params }: PageProps<"/accounts/[accou
         )}
       </Card>
 
+      <OtherLines
+        title="Starting later"
+        description="Takes effect from the month shown."
+        lines={upcoming}
+        categories={categories}
+        catName={(id) => (id != null ? (cats.get(id)?.name ?? "—") : "—")}
+        accountId={account.id}
+      />
+      <OtherLines
+        title="Ended"
+        description="Kept so earlier months are still compared with the budget they had."
+        lines={ended}
+        categories={categories}
+        catName={(id) => (id != null ? (cats.get(id)?.name ?? "—") : "—")}
+        accountId={account.id}
+      />
+
       {unbudgeted.length && lines.length ? (
         <Card>
           <CardHeader
@@ -170,6 +200,67 @@ export default async function BudgetPage({ params }: PageProps<"/accounts/[accou
         </Card>
       ) : null}
     </div>
+  );
+}
+
+function OtherLines({
+  title,
+  description,
+  lines,
+  categories,
+  catName,
+  accountId,
+}: {
+  title: string;
+  description: string;
+  lines: ReturnType<typeof listBudgetLines>;
+  categories: ReturnType<typeof categoriesFor>;
+  catName: (id: number | null) => string;
+  accountId: number;
+}) {
+  if (!lines.length) return null;
+  return (
+    <Card>
+      <CardHeader title={title} description={description} />
+      <Table>
+        <thead>
+          <tr>
+            <th className={th}>Item</th>
+            <th className={th}>Category</th>
+            <th className={th}>Period</th>
+            <th className={thNum}>Per month</th>
+            <th className={th}>
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((line) => (
+            <tr key={line.id}>
+              <td className={td}>{line.name}</td>
+              <td className={`${td} text-ink-2`}>{catName(line.categoryId)}</td>
+              <td className={`${td} text-ink-2`}>
+                {line.startMonth ? `from ${formatMonth(line.startMonth)}` : ""}{" "}
+                {line.endMonth ? `until ${formatMonth(line.endMonth)}` : ""}
+              </td>
+              <td className={tdNum}>{formatMoney(Math.round(monthlyEquivalent(line)))}</td>
+              <td className={`${td} text-right`}>
+                <div className="flex justify-end gap-1">
+                  <BudgetLineForm accountId={accountId} categories={categories} line={line} />
+                  <ConfirmButton
+                    action={deleteBudgetLineAction.bind(null, line.id)}
+                    confirm={`Delete “${line.name}”?`}
+                    variant="ghost"
+                  >
+                    Delete
+                  </ConfirmButton>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </Card>
   );
 }
 

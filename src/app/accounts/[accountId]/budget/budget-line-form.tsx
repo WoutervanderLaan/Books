@@ -12,11 +12,17 @@ export function BudgetLineForm({
   accountId,
   categories,
   line,
+  defaults,
+  label = "Add line",
 }: {
   accountId: number;
   categories: Category[];
   line?: BudgetLine;
+  /** Prefilled values for a new line */
+  defaults?: Pick<BudgetLine, "name" | "categoryId" | "amount" | "type" | "startMonth">;
+  label?: string;
 }) {
+  const initial = line ?? defaults;
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, action] = useActionState(
     saveBudgetLineAction.bind(null, accountId, line?.id ?? null),
@@ -34,8 +40,12 @@ export function BudgetLineForm({
           Edit
         </Button>
       ) : (
-        <Button size="sm" variant="primary" onClick={() => dialog.current?.showModal()}>
-          <Plus className="size-3.5" aria-hidden /> Add line
+        <Button
+          size="sm"
+          variant={defaults ? "secondary" : "primary"}
+          onClick={() => dialog.current?.showModal()}
+        >
+          <Plus className="size-3.5" aria-hidden /> {label}
         </Button>
       )}
       <dialog
@@ -51,7 +61,7 @@ export function BudgetLineForm({
               <Input
                 name="name"
                 required
-                defaultValue={line?.name}
+                defaultValue={initial?.name}
                 placeholder="e.g. Rent, Netflix, Groceries"
               />
             </Field>
@@ -60,7 +70,7 @@ export function BudgetLineForm({
               hint="Compared with actual spending in this category"
               className="sm:col-span-2"
             >
-              <Select name="categoryId" defaultValue={line?.categoryId ?? ""}>
+              <Select name="categoryId" defaultValue={initial?.categoryId ?? ""}>
                 <option value="">— Choose —</option>
                 <CategoryOptions categories={categories} />
               </Select>
@@ -70,7 +80,7 @@ export function BudgetLineForm({
                 name="amount"
                 inputMode="decimal"
                 required
-                defaultValue={line ? (line.amount / 100).toFixed(2).replace(".", ",") : ""}
+                defaultValue={initial ? (initial.amount / 100).toFixed(2).replace(".", ",") : ""}
               />
             </Field>
             <Field label="Per">
@@ -81,14 +91,14 @@ export function BudgetLineForm({
               </Select>
             </Field>
             <Field label="Type">
-              <Select name="type" defaultValue={line?.type ?? "fixed"}>
+              <Select name="type" defaultValue={initial?.type ?? "fixed"}>
                 <option value="fixed">Fixed amount</option>
                 <option value="variable">Estimate (varies)</option>
               </Select>
             </Field>
             <div />
             <Field label="From month (optional)" hint="e.g. 2025-01">
-              <Input name="startMonth" type="month" defaultValue={line?.startMonth ?? ""} />
+              <Input name="startMonth" type="month" defaultValue={initial?.startMonth ?? ""} />
             </Field>
             <Field label="Until month (optional)">
               <Input name="endMonth" type="month" defaultValue={line?.endMonth ?? ""} />
