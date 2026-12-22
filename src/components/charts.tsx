@@ -6,6 +6,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  ComposedChart,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -341,6 +343,96 @@ export function MonthlyColumns({
           <Bar dataKey="value" fill="var(--series-1)" radius={[4, 4, 0, 0]} maxBarSize={24} />
         </BarChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+export interface BudgetPoint {
+  month: string;
+  actual: number;
+  /** null = no budget that month */
+  budget: number | null;
+}
+
+/** Spending per month against the budget; the selected month stands out. */
+export function BudgetColumns({
+  data,
+  selected,
+  height = 220,
+}: {
+  data: BudgetPoint[];
+  selected: string;
+  height?: number;
+}) {
+  const hasBudget = data.some((d) => d.budget != null);
+  return (
+    <div>
+      <Legend
+        items={[
+          { label: "Spent", color: "var(--series-1)" },
+          ...(hasBudget
+            ? [{ label: "Budget", color: "var(--text-2)", shape: "line" as const }]
+            : []),
+        ]}
+      />
+      <div className="mt-3" style={{ height }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
+            <CartesianGrid vertical={false} stroke="var(--grid)" />
+            <XAxis
+              dataKey="month"
+              tickFormatter={(m: string) => formatMonth(m, { short: true })}
+              tick={axisTick}
+              axisLine={{ stroke: "var(--axis)" }}
+              tickLine={false}
+              interval="preserveStartEnd"
+            />
+            <YAxis
+              tickFormatter={formatMoneyCompact}
+              tick={axisTick}
+              axisLine={false}
+              tickLine={false}
+              width={56}
+            />
+            <Tooltip
+              cursor={{ fill: "var(--surface-2)" }}
+              content={(p: TipProps) => {
+                if (!p.active || !p.payload?.length) return null;
+                const d = p.payload[0].payload as BudgetPoint;
+                return (
+                  <TooltipBox
+                    title={formatMonth(d.month)}
+                    rows={[
+                      { label: "Spent", value: d.actual, color: "var(--series-1)", strong: true },
+                      ...(d.budget != null
+                        ? [{ label: "Budget", value: d.budget, color: "var(--text-2)" }]
+                        : []),
+                    ]}
+                  />
+                );
+              }}
+            />
+            <Bar dataKey="actual" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false}>
+              {data.map((d) => (
+                <Cell
+                  key={d.month}
+                  fill="var(--series-1)"
+                  fillOpacity={d.month === selected ? 1 : 0.45}
+                />
+              ))}
+            </Bar>
+            <Line
+              dataKey="budget"
+              type="step"
+              stroke="var(--text-2)"
+              strokeWidth={2}
+              dot={false}
+              activeDot={false}
+              isAnimationActive={false}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }

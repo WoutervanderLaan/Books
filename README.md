@@ -97,6 +97,28 @@ any period.
 
 ![Budget](docs/screenshots/budget.png)
 
+### Planning next year
+
+**Plan 2027** (or whichever year is next) on the _Budget_ tab proposes a monthly amount per category from this
+year's transactions only: the current price for fixed costs, a typical month for flexible spending, and the year
+total spread over the months for irregular costs. Clear cases are ticked for you; whether to raise a budget you
+overspent, or to reserve for something you paid once, stays your decision. Saving starts new lines in January
+and ends the ones they replace in December, so earlier months keep the budget they had.
+
+## Monthly check
+
+The _Monthly_ tab answers "did I overspend this month, and on what?":
+
+- categories **over budget** this month, and in how many months of the year that happened (yearly and quarterly
+  budgets only count as over once their year total is used up);
+- significant spending that is **not in your budget** or has no category yet, with an amount to set aside per
+  month;
+- the whole year in one table, category by month. Pick any amount to see what is behind it: payees, the
+  largest payments, whether you bought more often or paid more each time, and a what-if calculator;
+- **where to look for savings**: structural overspending, price increases and stacked subscriptions.
+
+![Monthly check](docs/screenshots/monthly.png)
+
 ## Trends
 
 The _Trends_ tab answers "has my spending gone up or down?":

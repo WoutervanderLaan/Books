@@ -1,6 +1,7 @@
 "use server";
 
 import ExcelJS from "exceljs";
+import { z } from "zod";
 import { readCsvRows } from "@/lib/import";
 import { decodeBuffer } from "@/lib/import/util";
 import {
@@ -20,6 +21,8 @@ import {
   saveBudgetLine,
   type BudgetLineInput,
 } from "@/lib/services/budget";
+import { getAccount } from "@/lib/services/accounts";
+import { applyYearPlan, type PlanChange } from "@/lib/services/monthly";
 import { BUDGET_FREQUENCIES, BUDGET_TYPES } from "@/lib/types";
 import { refreshAll } from "./revalidate";
 
@@ -131,4 +134,34 @@ export async function importBudgetLinesAction(
   const n = importBudgetLines(getDb(), accountId, clean);
   refreshAll();
   return { ok: true, message: `${n} budget line${n === 1 ? "" : "s"} imported.` };
+}
+
+const planSchema = z.object({
+  accountId: z.number().int().positive(),
+  year: z.number().int().min(2000).max(2100),
+  changes: z
+    .array(
+      z.object({
+        categoryId: z.number().int().positive(),
+        amount: z.number().int().min(0).max(1_000_000_000),
+        type: z.enum(BUDGET_TYPES),
+      }),
+    )
+    .min(1)
+    .max(500),
+});
+
+/** Saves the chosen rows of the year plan as budget lines starting in January. */
+export async function saveYearPlanAction(
+  accountId: number,
+  year: number,
+  changes: PlanChange[],
+): Promise<ActionResult> {
+  const input = planSchema.safeParse({ accountId, year, changes });
+  if (!input.success) return { ok: false, error: "Tick at least one row with a valid amount." };
+  const db = getDb();
+  if (!getAccount(db, input.data.accountId)) return { ok: false, error: "Account not found." };
+  const n = applyYearPlan(db, input.data.accountId, input.data.year, input.data.changes);
+  refreshAll();
+  return { ok: true, message: `${n} budget${n === 1 ? "" : "s"} set from January ${year}.` };
 }

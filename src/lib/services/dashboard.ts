@@ -80,7 +80,7 @@ function previousMonths(months: string[]): string[] {
   return monthsBetween(addMonths(months[0], -months.length), addMonths(months[0], -1));
 }
 
-const toRow = (t: ReturnType<typeof allTransactions>[number]): TxRow => ({
+export const toRow = (t: ReturnType<typeof allTransactions>[number]): TxRow => ({
   id: t.id,
   date: t.date,
   amount: t.amount,

@@ -55,6 +55,7 @@ export default async function AccountLayout({
           <TabLink href={base} exact>
             Dashboard
           </TabLink>
+          <TabLink href={`${base}/monthly`}>Monthly</TabLink>
           <TabLink href={`${base}/transactions`}>
             Transactions
             {stats.uncategorised ? (
